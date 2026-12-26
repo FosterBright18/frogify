@@ -487,9 +487,13 @@ export class FrogifyApp {
 
   private async loadStarterManifest(): Promise<void> {
     try {
-      const res = await fetch('/songs/manifest.json');
+      const res = await fetch('./songs/manifest.json');
       const data = (await res.json()) as StarterManifest;
-      this.starterSongs = data.songs;
+      this.starterSongs = data.songs.map((s) => ({
+        ...s,
+        audioUrl: s.audioUrl.startsWith('/songs/') ? `.${s.audioUrl}` : s.audioUrl,
+        chartsUrl: s.chartsUrl?.startsWith('/songs/') ? `.${s.chartsUrl}` : s.chartsUrl,
+      }));
       this.renderStarterSongs();
     } catch {
       el('starterSongList').innerHTML =

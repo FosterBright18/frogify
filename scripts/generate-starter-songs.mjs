@@ -559,8 +559,8 @@ for (const track of tracks) {
     mood: track.mood,
     accentColor: track.accentColor,
     source: 'builtin',
-    audioUrl: `/songs/${track.id}.wav`,
-    chartsUrl: `/songs/${track.id}.beatmap.json`,
+    audioUrl: `./songs/${track.id}.wav`,
+    chartsUrl: `./songs/${track.id}.beatmap.json`,
     difficultyRatings: track.difficultyRatings,
   });
 }
