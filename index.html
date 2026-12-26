@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>FROGIFY</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Jost:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/src/styles.css" />
+  </head>
+  <body>
+    <main class="stage">
+      <canvas id="pondCanvas" aria-label="Frogify pond rhythm canvas"></canvas>
+    </main>
+
+    <!-- Projected flat Futura key prompts & judgment overlay (zero boxes) -->
+    <div class="lane-keys-layer" id="laneKeysLayer" aria-hidden="true">
+      <span class="lane-key" data-key-lane="0">D</span>
+      <span class="lane-key" data-key-lane="1">F</span>
+      <span class="lane-key" data-key-lane="2">J</span>
+      <span class="lane-key" data-key-lane="3">K</span>
+    </div>
+    <div class="center-feedback" id="centerFeedback" aria-hidden="true">
+      <div class="center-combo" id="centerCombo"></div>
+      <div class="center-judgment" id="centerJudgment"></div>
+    </div>
+
+    <!-- Diegetic Minimalist HUD: score + accuracy only, no dark box -->
+    <div class="minimal-hud" id="minimalHud" aria-live="polite">
+      <div class="hud-score" id="hudScore">0</div>
+      <div class="hud-sub">
+        <span id="hudAccuracy">100.0%</span>
+        <span class="hud-sep">/</span>
+        <span id="hudCombo">0</span>
+      </div>
+    </div>
+
+    <!-- Single understated menu icon (also triggered by Esc) -->
+    <button
+      id="btnMenuToggle"
+      class="menu-trigger"
+      aria-label="Open menu"
+      title="Menu (Esc)"
+    >
+      <svg width="22" height="16" viewBox="0 0 22 16" fill="none" aria-hidden="true">
+        <line x1="0" y1="2" x2="22" y2="2" stroke="currentColor" stroke-width="1.5" />
+        <line x1="5" y1="8" x2="22" y2="8" stroke="currentColor" stroke-width="1.5" />
+        <line x1="0" y1="14" x2="22" y2="14" stroke="currentColor" stroke-width="1.5" />
+      </svg>
+    </button>
+
+    <!-- Minimal bottom progress hairline -->
+    <div class="song-progress-wrap" aria-hidden="true">
+      <div class="song-progress-fill" id="songProgressFill"></div>
+    </div>
+
+    <!-- Bare architectural landing overlay (no heavy card, no blur) -->
+    <section class="hero-overlay" id="heroOverlay">
+      <div class="hero-stack">
+        <h1 class="hero-title">FROGIFY</h1>
+        <div class="hero-actions">
+          <button id="btnHeroQuickPlay" class="btn btn-primary">PLAY</button>
+          <button id="btnHeroLibrary" class="btn">SONGS</button>
+          <button id="btnHeroLocker" class="btn">FROGS</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Flat translucent scrim -->
+    <div class="backdrop" id="backdrop"></div>
+
+    <!-- Minimal Pause / Menu Drawer (triggered by corner icon or Esc) -->
+    <aside class="drawer" id="menuDrawer" aria-label="Menu">
+      <div class="drawer-head">
+        <div>
+          <div class="drawer-eyebrow">FROGIFY</div>
+          <div class="drawer-track" id="menuTrackLabel">No song selected</div>
+        </div>
+        <button class="btn btn-icon" data-close-modal aria-label="Close">×</button>
+      </div>
+
+      <div class="menu-transport">
+        <button id="btnPlayPause" class="btn btn-primary" disabled>PLAY</button>
+        <button id="btnRestart" class="btn" disabled>RESTART</button>
+      </div>
+
+      <nav class="menu-nav" aria-label="Sections">
+        <button class="menu-link" id="btnOpenLibrary">
+          <span>SONGS</span>
+          <span class="menu-meta" id="menuDiffMeta">Normal</span>
+        </button>
+        <button class="menu-link" id="btnOpenLocker">
+          <span>FROGS</span>
+          <span class="menu-meta" id="menuLockerMeta">1 / 8</span>
+        </button>
+        <button class="menu-link" id="btnOpenSettings">
+          <span>SETTINGS</span>
+          <span class="menu-meta">Audio &amp; Controls</span>
+        </button>
+      </nav>
+
+      <div class="menu-foot">
+        <div><span>D · F · J · K</span> / Arrows / Tap</div>
+        <div><span>Space</span> Pause · <span>R</span> Restart · <span>Esc</span> Menu</div>
+      </div>
+    </aside>
+
+    <!-- Song Library Modal -->
+    <section class="modal" id="libraryModal" role="dialog" aria-modal="true" aria-labelledby="libraryTitle">
+      <div class="modal-header">
+        <div>
+          <h2 id="libraryTitle">SONGS</h2>
+          <p class="modal-sub">Built-in offline tracks, YouTube import, or local audio.</p>
+        </div>
+        <button class="btn btn-icon" data-close-modal aria-label="Close">×</button>
+      </div>
+
+      <div class="library-controls">
+        <div class="difficulty-tabs" role="group" aria-label="Difficulty">
+          <button class="diff-tab" data-difficulty="easy">EASY</button>
+          <button class="diff-tab active" data-difficulty="normal">NORMAL</button>
+          <button class="diff-tab" data-difficulty="hard">HARD</button>
+        </div>
+      </div>
+
+      <div class="song-list" id="starterSongList"></div>
+
+      <div class="import-grid">
+        <div class="import-card">
+          <div class="import-head">
+            <h3>YOUTUBE IMPORT</h3>
+            <span class="status-text" id="ytStatusText">Checking</span>
+          </div>
+          <div class="yt-form">
+            <input
+              type="url"
+              id="ytUrlInput"
+              placeholder="Paste YouTube URL"
+              autocomplete="off"
+              spellcheck="false"
+            />
+            <button id="btnYtImport" class="btn btn-primary">IMPORT</button>
+          </div>
+          <div class="yt-progress hidden" id="ytProgressWrap">
+            <div class="yt-progress-track">
+              <div class="yt-progress-bar" id="ytProgressBar"></div>
+            </div>
+            <div class="yt-progress-msg" id="ytProgressMsg">Preparing...</div>
+          </div>
+          <div class="yt-feedback hidden" id="ytFeedback"></div>
+          <div class="yt-cached-list" id="ytCachedList"></div>
+          <p class="legal-note">Personal local use only; respect copyright and platform terms.</p>
+        </div>
+
+        <div class="import-card">
+          <div class="import-head">
+            <h3>LOCAL AUDIO</h3>
+            <span class="status-text ok">Ready</span>
+          </div>
+          <label class="drop-zone" id="localDropZone" for="localFileInput">
+            <strong>Drop .mp3, .wav, .ogg, .m4a</strong>
+            <span>or click to select a file</span>
+          </label>
+          <input type="file" id="localFileInput" accept=".mp3,.wav,.ogg,.m4a,audio/*" hidden />
+          <div class="yt-feedback hidden" id="localFeedback"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Frog Locker Modal -->
+    <section class="modal modal-wide" id="lockerModal" role="dialog" aria-modal="true" aria-labelledby="lockerTitle">
+      <div class="modal-header">
+        <div>
+          <h2 id="lockerTitle">FROGS</h2>
+          <p class="modal-sub" id="lockerSubtitle">Choose a lilypad lane below, then click any unlocked frog to place it there.</p>
+        </div>
+        <button class="btn btn-icon" data-close-modal aria-label="Close">×</button>
+      </div>
+      <div class="lane-slot-bar" id="laneSlotBar" role="group" aria-label="Lilypad frog slots">
+        <button class="lane-slot-btn active" data-slot="0"><span class="slot-dot"></span><span class="slot-key">D</span><span class="slot-name">Emerald</span></button>
+        <button class="lane-slot-btn" data-slot="1"><span class="slot-dot"></span><span class="slot-key">F</span><span class="slot-name">Emerald</span></button>
+        <button class="lane-slot-btn" data-slot="2"><span class="slot-dot"></span><span class="slot-key">J</span><span class="slot-name">Emerald</span></button>
+        <button class="lane-slot-btn" data-slot="3"><span class="slot-dot"></span><span class="slot-key">K</span><span class="slot-name">Emerald</span></button>
+        <button class="btn" id="btnApplyFrogAll">APPLY ALL</button>
+      </div>
+      <div class="frog-grid" id="frogGrid"></div>
+    </section>
+
+    <!-- Settings Drawer -->
+    <aside class="drawer" id="settingsDrawer" aria-label="Settings">
+      <div class="drawer-head">
+        <div>
+          <div class="drawer-eyebrow">SETTINGS</div>
+          <div class="drawer-track">Audio, Visuals &amp; Keys</div>
+        </div>
+        <button class="btn btn-icon" data-close-modal aria-label="Close settings">×</button>
+      </div>
+
+      <div class="drawer-group">
+        <h3>GRAPHICS</h3>
+        <div class="field-top"><span>Quality</span><span id="valQuality">Auto</span></div>
+        <div class="segmented" id="qualitySegment">
+          <button data-quality="auto" class="active">AUTO</button>
+          <button data-quality="low">LOW</button>
+          <button data-quality="medium">MED</button>
+          <button data-quality="high">HIGH</button>
+        </div>
+      </div>
+
+      <div class="drawer-group">
+        <h3>PLAYBACK</h3>
+        <label class="field">
+          <div class="field-top"><span>Scroll Speed</span><span id="valScrollSpeed">590 px/s</span></div>
+          <input type="range" id="sliderScrollSpeed" min="360" max="980" step="10" value="590" />
+        </label>
+        <label class="field">
+          <div class="field-top"><span>Audio Offset</span><span id="valAudioOffset">0 ms</span></div>
+          <input type="range" id="sliderAudioOffset" min="-150" max="150" step="2" value="0" />
+        </label>
+        <label class="field">
+          <div class="field-top"><span>Volume</span><span id="valVolume">85%</span></div>
+          <input type="range" id="sliderVolume" min="0" max="100" step="1" value="85" />
+        </label>
+        <label class="toggle-row">
+          <span>Water-plop hit sounds</span>
+          <input type="checkbox" id="chkHitSounds" checked />
+        </label>
+        <label class="toggle-row">
+          <span>Autoplay (no unlocks)</span>
+          <input type="checkbox" id="chkAutoplay" />
+        </label>
+      </div>
+
+      <div class="drawer-group">
+        <h3>KEYS</h3>
+        <div class="keybind-row" id="keybindRow">
+          <button class="keybind-btn" data-lane="0"><span>1</span><kbd>D</kbd></button>
+          <button class="keybind-btn" data-lane="1"><span>2</span><kbd>F</kbd></button>
+          <button class="keybind-btn" data-lane="2"><span>3</span><kbd>J</kbd></button>
+          <button class="keybind-btn" data-lane="3"><span>4</span><kbd>K</kbd></button>
+        </div>
+      </div>
+
+      <div class="drawer-group">
+        <h3>RUNTIME</h3>
+        <div class="telemetry-row"><span>Renderer</span><span id="statRendererMode">WebGL2 3D</span></div>
+        <div class="telemetry-row"><span>Frame Rate</span><span id="statFps">60 fps</span></div>
+        <div class="telemetry-row"><span>Frame Time</span><span id="statFrameMs">16.7 ms</span></div>
+        <div class="telemetry-row"><span>Draw Calls</span><span id="statDrawCalls">0</span></div>
+        <div class="telemetry-row"><span>Triangles</span><span id="statTriangles">0</span></div>
+        <div class="telemetry-row"><span>Quality</span><span id="statResolvedQ">High</span></div>
+        <div class="telemetry-row"><span>Active Pads</span><span id="statActivePads">0</span></div>
+        <div class="telemetry-row"><span>Audio Clock</span><span id="statAudioClock">0.00 s</span></div>
+      </div>
+
+      <button class="btn" id="btnBackToMenu">BACK TO MENU</button>
+    </aside>
+
+    <!-- Results Modal -->
+    <section class="modal modal-compact" id="resultsModal" role="dialog" aria-modal="true" aria-labelledby="resultsTitle">
+      <div class="results-top">
+        <div class="results-grade-box">
+          <span id="resGrade">S</span>
+        </div>
+        <div>
+          <div class="drawer-eyebrow" id="resNewBest" style="display:none;">NEW BEST</div>
+          <h2 id="resultsTitle">COMPLETE</h2>
+          <p class="modal-sub" id="resSongMeta">—</p>
+        </div>
+      </div>
+
+      <div class="results-stats">
+        <div class="res-box"><span>SCORE</span><strong id="resScore">0</strong></div>
+        <div class="res-box"><span>ACCURACY</span><strong id="resAccuracy">100%</strong></div>
+        <div class="res-box"><span>COMBO</span><strong id="resCombo">0</strong></div>
+        <div class="res-box"><span>OFFSET</span><strong id="resOffset">0 ms</strong></div>
+      </div>
+
+      <div class="results-breakdown">
+        <span>Perfect <b id="resPerfect">0</b></span>
+        <span>Great <b id="resGreat">0</b></span>
+        <span>Good <b id="resGood">0</b></span>
+        <span>Miss <b id="resMiss">0</b></span>
+      </div>
+
+      <div class="unlock-banner hidden" id="resUnlockBanner">
+        <div class="unlock-title">NEW FROG UNLOCKED</div>
+        <div class="unlock-row" id="resUnlockList"></div>
+      </div>
+
+      <div class="results-actions">
+        <button id="btnResReplay" class="btn btn-primary">REPLAY</button>
+        <button id="btnResLibrary" class="btn">SONGS</button>
+        <button id="btnResLocker" class="btn">FROGS</button>
+      </div>
+    </section>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
